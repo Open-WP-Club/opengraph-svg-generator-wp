@@ -147,7 +147,7 @@ wp og-svg cleanup
 
 ## Requirements
 
-- WordPress 6.0+
+- WordPress 6.8+
 - PHP 8.2+
 - Pretty permalinks enabled (recommended)
 - Writable uploads directory
