@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 
 class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
 {
-  public function getThemeInfo()
+  public function getThemeInfo(): array
   {
     return array(
       'name' => 'Purple Guide',
@@ -20,7 +20,7 @@ class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
     );
   }
 
-  public function getColorScheme()
+  public function getColorScheme(): array
   {
     return array(
       'background' => '#8b5cf6',
@@ -33,7 +33,7 @@ class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
     );
   }
 
-  public function generateSVG()
+  public function generateSVG(): string
   {
     $colors = $this->getEffectiveColorScheme();
 
@@ -73,7 +73,7 @@ class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
       $test_line = $current_line . ($current_line ? ' ' : '') . $word;
 
       // Rough character limit per line for good readability
-      if (strlen($test_line) > 25 && $current_line) {
+      if (mb_strlen($test_line) > 25 && $current_line) {
         $lines[] = $current_line;
         $current_line = $word;
       } else {
@@ -86,7 +86,7 @@ class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
     }
 
     // If only one line and it's short, keep it large
-    if (count($lines) == 1 && strlen($lines[0]) <= 30) {
+    if (count($lines) == 1 && mb_strlen($lines[0]) <= 30) {
       $font_size = 72;
       $line_height = 85;
       $start_y = 280; // Center vertically
@@ -213,7 +213,7 @@ class OG_SVG_Theme_PurpleGuide extends OG_SVG_Theme_Base
     return $url_section;
   }
 
-  protected function generateDefs($colors)
+  protected function generateDefs(array $colors): string
   {
     $defs = '<defs>' . "\n";
 

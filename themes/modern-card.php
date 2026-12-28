@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 
 class OG_SVG_Theme_ModernCard extends OG_SVG_Theme_Base
 {
-  public function getThemeInfo()
+  public function getThemeInfo(): array
   {
     return array(
       'name' => 'Modern Card',
@@ -20,7 +20,7 @@ class OG_SVG_Theme_ModernCard extends OG_SVG_Theme_Base
     );
   }
 
-  public function getColorScheme()
+  public function getColorScheme(): array
   {
     return array(
       'background' => '#f8fafc',
@@ -34,7 +34,7 @@ class OG_SVG_Theme_ModernCard extends OG_SVG_Theme_Base
     );
   }
 
-  public function generateSVG()
+  public function generateSVG(): string
   {
     $colors = $this->getEffectiveColorScheme();
 
@@ -168,7 +168,7 @@ class OG_SVG_Theme_ModernCard extends OG_SVG_Theme_Base
     return $footer;
   }
 
-  protected function generateDefs($colors)
+  protected function generateDefs(array $colors): string
   {
     $defs = '<defs>' . "\n";
 

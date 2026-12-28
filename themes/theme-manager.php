@@ -185,7 +185,7 @@ if (!defined(\'ABSPATH\')) {
 
 class ' . $class_name . ' extends OG_SVG_Theme_Base
 {
-  public function getThemeInfo()
+  public function getThemeInfo(): array
   {
     return array(
       \'name\' => \'' . $theme_name . '\',
@@ -195,7 +195,7 @@ class ' . $class_name . ' extends OG_SVG_Theme_Base
     );
   }
 
-  public function getColorScheme()
+  public function getColorScheme(): array
   {
     return array(
       \'background\' => \'#1e40af\',
@@ -208,7 +208,7 @@ class ' . $class_name . ' extends OG_SVG_Theme_Base
     );
   }
 
-  public function generateSVG()
+  public function generateSVG(): string
   {
     $colors = $this->getColorScheme();
     

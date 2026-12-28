@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 
 class OG_SVG_Theme_Gabriel extends OG_SVG_Theme_Base
 {
-  public function getThemeInfo()
+  public function getThemeInfo(): array
   {
     return array(
       'name' => 'Gabriel Kanev',
@@ -20,7 +20,7 @@ class OG_SVG_Theme_Gabriel extends OG_SVG_Theme_Base
     );
   }
 
-  public function getColorScheme()
+  public function getColorScheme(): array
   {
     return array(
       'background' => '#0f172a',
@@ -33,7 +33,7 @@ class OG_SVG_Theme_Gabriel extends OG_SVG_Theme_Base
     );
   }
 
-  public function generateSVG()
+  public function generateSVG(): string
   {
     $colors = $this->getEffectiveColorScheme();
     

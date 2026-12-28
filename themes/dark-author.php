@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 
 class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
 {
-  public function getThemeInfo()
+  public function getThemeInfo(): array
   {
     return array(
       'name' => 'Dark Author',
@@ -20,7 +20,7 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     );
   }
 
-  public function getColorScheme()
+  public function getColorScheme(): array
   {
     return array(
       'background' => '#1e293b',
@@ -34,7 +34,7 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     );
   }
 
-  public function generateSVG()
+  public function generateSVG(): string
   {
     $colors = $this->getEffectiveColorScheme();
 
@@ -51,13 +51,13 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     }
 
     // Main title (2-3 lines max, big)
-    $title_end_y = $this->generateMainTitle($colors);
+    $title_end_y = $this->generateMainTitle($colors, $svg);
 
     // Categories (if available)
-    $category_end_y = $this->generateCategories($colors, $title_end_y + 40);
+    $category_end_y = $this->generateCategories($colors, $title_end_y + 40, $svg);
 
     // Subtitle/description
-    $this->generateSubtitle($colors, $category_end_y + 30);
+    $svg .= $this->generateSubtitle($colors, $category_end_y + 30);
 
     // Author attribution bottom left
     $svg .= $this->generateAuthorAttribution($colors);
@@ -67,7 +67,7 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     return $svg;
   }
 
-  private function generateMainTitle($colors)
+  private function generateMainTitle($colors, &$svg)
   {
     // Get the main title
     $main_title = !empty($this->data['page_title']) ? $this->data['page_title'] : $this->data['site_title'];
@@ -81,7 +81,7 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     foreach ($words as $word) {
       $test_line = $current_line . ($current_line ? ' ' : '') . $word;
 
-      if (strlen($test_line) > $max_chars_per_line && $current_line && count($lines) < 2) {
+      if (mb_strlen($test_line) > $max_chars_per_line && $current_line && count($lines) < 2) {
         $lines[] = $current_line;
         $current_line = $word;
       } else {
@@ -123,10 +123,13 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
       $title .= '</text>' . "\n";
     }
 
+    // The markup was built but never added to the image, which showed only "By: ...".
+    $svg .= $title;
+
     return $start_y + (count($lines) * $line_height);
   }
 
-  private function generateCategories($colors, $start_y)
+  private function generateCategories($colors, $start_y, &$svg)
   {
     $category_section = '';
     $current_y = $start_y;
@@ -152,6 +155,8 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
         }
       }
     }
+
+    $svg .= $category_section;
 
     return $current_y;
   }
@@ -213,7 +218,7 @@ class OG_SVG_Theme_DarkAuthor extends OG_SVG_Theme_Base
     return $author_section;
   }
 
-  protected function generateDefs($colors)
+  protected function generateDefs(array $colors): string
   {
     $defs = '<defs>' . "\n";
 
