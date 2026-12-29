@@ -27,7 +27,7 @@ define('OG_SVG_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('OG_SVG_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('OG_SVG_VERSION', '1.5.1');
 define('OG_SVG_MIN_PHP_VERSION', '8.2');
-define('OG_SVG_MIN_WP_VERSION', '6.0');
+define('OG_SVG_MIN_WP_VERSION', '6.8');
 
 /**
  * Main Plugin Class
