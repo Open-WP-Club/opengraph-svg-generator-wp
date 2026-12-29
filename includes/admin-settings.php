@@ -151,6 +151,30 @@ if (!class_exists('OG_SVG_Admin_Settings')) {
         'og-svg-settings'
       );
 
+      register_setting(
+        'og_svg_settings_group',
+        'og_svg_keep_data',
+        array(
+          'type'              => 'string',
+          'default'           => 'no',
+          'sanitize_callback' => static fn( $value ) => 'yes' === $value ? 'yes' : 'no',
+        )
+      );
+      add_settings_field(
+        'og_svg_keep_data',
+        __( 'Uninstall', 'og-svg-generator' ),
+        static function () {
+          printf(
+            '<label><input type="checkbox" name="og_svg_keep_data" value="yes" %1$s /> %2$s</label><p class="description">%3$s</p>',
+            checked( 'yes', get_option( 'og_svg_keep_data' ), false ),
+            esc_html__( 'Keep data when the plugin is deleted', 'og-svg-generator' ),
+            esc_html__( 'When unticked, deleting the plugin from the Plugins screen also removes its settings and the generated images.', 'og-svg-generator' )
+          );
+        },
+        'og-svg-settings',
+        'og_svg_general_section'
+      );
+
       add_settings_field(
         'avatar_url',
         'Avatar Image',
