@@ -467,7 +467,7 @@ if (!class_exists('OG_SVG_Meta_Handler')) {
 
           $og_post_id = get_post_meta($attachment_id, '_og_svg_post_id', true);
           if ($og_post_id && $og_post_id !== 'home') {
-            echo '<br><small>Post ID: ' . $og_post_id . '</small>';
+            echo '<br><small>Post ID: ' . esc_html($og_post_id) . '</small>';
           } elseif ($og_post_id === 'home') {
             echo '<br><small>Homepage</small>';
           }
@@ -528,7 +528,7 @@ if (!class_exists('OG_SVG_Meta_Handler')) {
 
       if (empty($attachments)) {
         echo '<p>No OpenGraph images have been generated yet.</p>';
-        echo '<p><a href="' . admin_url('options-general.php?page=og-svg-settings') . '" class="button">Generate Your First Image</a></p>';
+        echo '<p><a href="' . esc_url(admin_url('options-general.php?page=og-svg-settings')) . '" class="button">Generate Your First Image</a></p>';
       } else {
         echo '<div class="og-svg-images-grid">';
 
@@ -546,16 +546,16 @@ if (!class_exists('OG_SVG_Meta_Handler')) {
           if ($og_post_id && $og_post_id !== 'home') {
             $post = get_post($og_post_id);
             if ($post) {
-              echo '<p>For: <a href="' . get_edit_post_link($og_post_id) . '">' . get_the_title($og_post_id) . '</a></p>';
+              echo '<p>For: <a href="' . esc_url(get_edit_post_link($og_post_id)) . '">' . esc_html(get_the_title($og_post_id)) . '</a></p>';
             }
           } else {
             echo '<p>For: Homepage</p>';
           }
 
-          echo '<p>Generated: ' . get_the_date('Y-m-d H:i', $attachment->ID) . '</p>';
+          echo '<p>Generated: ' . esc_html(get_the_date('Y-m-d H:i', $attachment->ID)) . '</p>';
           echo '<div class="og-svg-image-actions">';
           echo '<a href="' . esc_url($image_url) . '" target="_blank" class="button button-small">View</a> ';
-          echo '<a href="' . get_edit_post_link($attachment->ID) . '" class="button button-small">Edit</a>';
+          echo '<a href="' . esc_url(get_edit_post_link($attachment->ID)) . '" class="button button-small">Edit</a>';
           echo '</div>';
           echo '</div>';
           echo '</div>';
@@ -642,6 +642,15 @@ if (!class_exists('OG_SVG_Meta_Handler')) {
       $attachment_id = isset($_POST['attachment_id']) ? (int) $_POST['attachment_id'] : 0;
       $post_id_raw = isset($_POST['post_id']) ? sanitize_text_field($_POST['post_id']) : '';
       $post_id = $post_id_raw === 'home' ? null : (int) $post_id_raw;
+
+      // The image is written to disk and to the media library: only people who
+      // may upload files, and may edit the post the image belongs to, can do it.
+      $allowed = current_user_can('upload_files')
+        && ($post_id === null ? current_user_can('manage_options') : current_user_can('edit_post', $post_id))
+        && (!$attachment_id || current_user_can('edit_post', $attachment_id));
+      if (!$allowed) {
+        wp_die(esc_html__('You do not have permission to regenerate this image.', 'og-svg-generator'), '', ['response' => 403]);
+      }
 
       try {
         // Generate new SVG
