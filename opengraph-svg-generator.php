@@ -322,8 +322,14 @@ class OpenGraphSVGGenerator
 
   public static function uninstall(): void
   {
+    // Keep everything when the site owner chose to keep the data.
+    if ('yes' === get_option('og_svg_keep_data')) {
+      return;
+    }
+
     // Remove options
     delete_option('og_svg_settings');
+    delete_option('og_svg_keep_data');
 
     // Remove files
     $upload_dir = wp_upload_dir();
