@@ -71,9 +71,9 @@ class OpenGraphSVGGenerator {
 					echo '<div class="notice notice-error"><p>';
 					printf(
 					/* translators: 1: Required PHP version 2: Current PHP version */
-						__( 'OpenGraph Image Generator requires PHP %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
-						OG_SVG_MIN_PHP_VERSION,
-						PHP_VERSION
+						esc_html__( 'OpenGraph Image Generator requires PHP %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
+						esc_html( OG_SVG_MIN_PHP_VERSION ),
+						esc_html( PHP_VERSION )
 					);
 					echo '</p></div>';
 				}
@@ -90,9 +90,9 @@ class OpenGraphSVGGenerator {
 					echo '<div class="notice notice-error"><p>';
 					printf(
 					/* translators: 1: Required WP version 2: Current WP version */
-						__( 'OpenGraph Image Generator requires WordPress %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
-						OG_SVG_MIN_WP_VERSION,
-						$wp_version
+						esc_html__( 'OpenGraph Image Generator requires WordPress %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
+						esc_html( OG_SVG_MIN_WP_VERSION ),
+						esc_html( $wp_version )
 					);
 					echo '</p></div>';
 				}
@@ -163,7 +163,7 @@ class OpenGraphSVGGenerator {
 			$path = OG_SVG_PLUGIN_PATH . $file;
 
 			if ( ! file_exists( $path ) ) {
-				throw new Exception( "Required file not found: {$file}" );
+				throw new Exception( esc_html( "Required file not found: {$file}" ) );
 			}
 
 			if ( ! class_exists( $class ) ) {

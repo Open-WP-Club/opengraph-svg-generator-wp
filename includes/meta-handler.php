@@ -141,7 +141,7 @@ if ( ! class_exists( 'OG_SVG_Meta_Handler' ) ) {
 
 		private function outputMetaTag( string $property, string $content, string $attribute = 'property' ): void {
 			if ( ! empty( $content ) ) {
-				echo '<meta ' . $attribute . '="' . esc_attr( $property ) . '" content="' . esc_attr( $content ) . '" />' . "\n";
+				echo '<meta ' . esc_attr( $attribute ) . '="' . esc_attr( $property ) . '" content="' . esc_attr( $content ) . '" />' . "\n";
 			}
 		}
 
@@ -461,7 +461,8 @@ if ( ! class_exists( 'OG_SVG_Meta_Handler' ) ) {
 
 		public function filterMediaLibraryQuery( WP_Query $query ): void {
 			if ( is_admin() && $query->is_main_query() ) {
-				$og_svg_filter = isset( $_GET['og_svg_filter'] ) ? sanitize_text_field( $_GET['og_svg_filter'] ) : '';
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only media library filter.
+				$og_svg_filter = isset( $_GET['og_svg_filter'] ) ? sanitize_key( wp_unslash( $_GET['og_svg_filter'] ) ) : '';
 				if ( $og_svg_filter === 'og_images' ) {
 					$query->set(
 						'meta_query',
@@ -618,13 +619,13 @@ if ( ! class_exists( 'OG_SVG_Meta_Handler' ) ) {
 
 		public function ajaxRegenerateOGSVG(): void {
 			// Verify nonce - validate before accessing
-			$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( $_POST['nonce'] ) : '';
+			$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'regenerate_og_svg' ) ) {
 				wp_die( 'Security check failed' );
 			}
 
-			$attachment_id = isset( $_POST['attachment_id'] ) ? (int) $_POST['attachment_id'] : 0;
-			$post_id_raw   = isset( $_POST['post_id'] ) ? sanitize_text_field( $_POST['post_id'] ) : '';
+			$attachment_id = isset( $_POST['attachment_id'] ) ? absint( $_POST['attachment_id'] ) : 0;
+			$post_id_raw   = isset( $_POST['post_id'] ) ? sanitize_text_field( wp_unslash( $_POST['post_id'] ) ) : '';
 			$post_id       = $post_id_raw === 'home' ? null : (int) $post_id_raw;
 
 			// The image is written to disk and to the media library: only people who
