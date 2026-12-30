@@ -18,388 +18,381 @@
 declare(strict_types=1);
 
 // Prevent direct access
-if (!defined('ABSPATH')) {
-  exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 // Define plugin constants
-define('OG_SVG_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('OG_SVG_PLUGIN_PATH', plugin_dir_path(__FILE__));
-define('OG_SVG_VERSION', '1.6.0');
-define('OG_SVG_MIN_PHP_VERSION', '8.2');
-define('OG_SVG_MIN_WP_VERSION', '6.8');
+define( 'OG_SVG_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+define( 'OG_SVG_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
+define( 'OG_SVG_VERSION', '1.6.0' );
+define( 'OG_SVG_MIN_PHP_VERSION', '8.2' );
+define( 'OG_SVG_MIN_WP_VERSION', '6.8' );
 
 /**
  * Main Plugin Class
  */
-class OpenGraphSVGGenerator
-{
-  private static ?self $instance = null;
+class OpenGraphSVGGenerator {
 
-  /** @var array<string, object> */
-  private array $components = [];
+	private static ?self $instance = null;
 
-  public static function getInstance(): self
-  {
-    if (self::$instance === null) {
-      self::$instance = new self();
-    }
-    return self::$instance;
-  }
+	/** @var array<string, object> */
+	private array $components = [];
 
-  private function __construct()
-  {
-    // Check system requirements
-    if (!$this->checkRequirements()) {
-      return;
-    }
+	public static function getInstance(): self {
+		if ( self::$instance === null ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
 
-    // Hook into WordPress
-    add_action('plugins_loaded', array($this, 'init'));
-    register_activation_hook(__FILE__, array($this, 'activate'));
-    register_deactivation_hook(__FILE__, array($this, 'deactivate'));
-    register_uninstall_hook(__FILE__, array('OpenGraphSVGGenerator', 'uninstall'));
+	private function __construct() {
+		// Check system requirements
+		if ( ! $this->checkRequirements() ) {
+			return;
+		}
 
-    // Add settings link
-    add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'addSettingsLink'));
-  }
+		// Hook into WordPress
+		add_action( 'plugins_loaded', array( $this, 'init' ) );
+		register_activation_hook( __FILE__, array( $this, 'activate' ) );
+		register_deactivation_hook( __FILE__, array( $this, 'deactivate' ) );
+		register_uninstall_hook( __FILE__, array( 'OpenGraphSVGGenerator', 'uninstall' ) );
 
-  private function checkRequirements(): bool
-  {
-    // Check PHP version
-    if (version_compare(PHP_VERSION, OG_SVG_MIN_PHP_VERSION, '<')) {
-      add_action('admin_notices', function (): void {
-        echo '<div class="notice notice-error"><p>';
-        echo sprintf(
-          /* translators: 1: Required PHP version 2: Current PHP version */
-          __('OpenGraph Image Generator requires PHP %1$s or higher. Your current version is %2$s.', 'og-svg-generator'),
-          OG_SVG_MIN_PHP_VERSION,
-          PHP_VERSION
-        );
-        echo '</p></div>';
-      });
-      return false;
-    }
+		// Add settings link
+		add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'addSettingsLink' ) );
+	}
 
-    // Check WordPress version
-    $wp_version = get_bloginfo('version');
-    if (version_compare($wp_version, OG_SVG_MIN_WP_VERSION, '<')) {
-      add_action('admin_notices', function () use ($wp_version): void {
-        echo '<div class="notice notice-error"><p>';
-        echo sprintf(
-          /* translators: 1: Required WP version 2: Current WP version */
-          __('OpenGraph Image Generator requires WordPress %1$s or higher. Your current version is %2$s.', 'og-svg-generator'),
-          OG_SVG_MIN_WP_VERSION,
-          $wp_version
-        );
-        echo '</p></div>';
-      });
-      return false;
-    }
+	private function checkRequirements(): bool {
+		// Check PHP version
+		if ( version_compare( PHP_VERSION, OG_SVG_MIN_PHP_VERSION, '<' ) ) {
+			add_action(
+				'admin_notices',
+				function (): void {
+					echo '<div class="notice notice-error"><p>';
+					printf(
+					/* translators: 1: Required PHP version 2: Current PHP version */
+						__( 'OpenGraph Image Generator requires PHP %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
+						OG_SVG_MIN_PHP_VERSION,
+						PHP_VERSION
+					);
+					echo '</p></div>';
+				}
+			);
+			return false;
+		}
 
-    return true;
-  }
+		// Check WordPress version
+		$wp_version = get_bloginfo( 'version' );
+		if ( version_compare( $wp_version, OG_SVG_MIN_WP_VERSION, '<' ) ) {
+			add_action(
+				'admin_notices',
+				function () use ( $wp_version ): void {
+					echo '<div class="notice notice-error"><p>';
+					printf(
+					/* translators: 1: Required WP version 2: Current WP version */
+						__( 'OpenGraph Image Generator requires WordPress %1$s or higher. Your current version is %2$s.', 'og-svg-generator' ),
+						OG_SVG_MIN_WP_VERSION,
+						$wp_version
+					);
+					echo '</p></div>';
+				}
+			);
+			return false;
+		}
 
-  public function init(): void
-  {
-    // Load text domain
-    load_plugin_textdomain('og-svg-generator', false, dirname(plugin_basename(__FILE__)) . '/languages');
+		return true;
+	}
 
-    // Load required files
-    $this->loadIncludes();
+	public function init(): void {
+		// Load text domain
+		load_plugin_textdomain( 'og-svg-generator', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 
-    // Initialize components
-    try {
-      $this->initializeComponents();
-    } catch (Exception $e) {
-      error_log('OpenGraph Image Generator initialization failed: ' . $e->getMessage());
-      add_action('admin_notices', function () use ($e): void {
-        echo '<div class="notice notice-error"><p><strong>OpenGraph Image Generator:</strong> ' . esc_html($e->getMessage()) . '</p></div>';
-      });
-      return;
-    }
+		// Load required files
+		$this->loadIncludes();
 
-    // Add URL handling
-    add_action('init', [$this, 'addRewriteRules']);
-    add_filter('query_vars', [$this, 'addQueryVars']);
-    add_action('template_redirect', [$this, 'handleSVGRequest']);
+		// Initialize components
+		try {
+			$this->initializeComponents();
+		} catch ( Exception $e ) {
+			error_log( 'OpenGraph Image Generator initialization failed: ' . $e->getMessage() );
+			add_action(
+				'admin_notices',
+				function () use ( $e ): void {
+					echo '<div class="notice notice-error"><p><strong>OpenGraph Image Generator:</strong> ' . esc_html( $e->getMessage() ) . '</p></div>';
+				}
+			);
+			return;
+		}
 
-    // Add cleanup cron
-    if (!wp_next_scheduled('og_svg_cleanup_cron')) {
-      wp_schedule_event(time(), 'weekly', 'og_svg_cleanup_cron');
-    }
-    add_action('og_svg_cleanup_cron', [$this, 'scheduledCleanup']);
+		// Add URL handling
+		add_action( 'init', [ $this, 'addRewriteRules' ] );
+		add_filter( 'query_vars', [ $this, 'addQueryVars' ] );
+		add_action( 'template_redirect', [ $this, 'handleSVGRequest' ] );
 
-    // Create themes directory if it doesn't exist
-    $this->ensureThemesDirectory();
-  }
+		// Add cleanup cron
+		if ( ! wp_next_scheduled( 'og_svg_cleanup_cron' ) ) {
+			wp_schedule_event( time(), 'weekly', 'og_svg_cleanup_cron' );
+		}
+		add_action( 'og_svg_cleanup_cron', [ $this, 'scheduledCleanup' ] );
 
-  private function loadIncludes(): void
-  {
-    // Load theme system first
-    $theme_base_path = OG_SVG_PLUGIN_PATH . 'themes/base-theme.php';
-    $theme_manager_path = OG_SVG_PLUGIN_PATH . 'themes/theme-manager.php';
+		// Create themes directory if it doesn't exist
+		$this->ensureThemesDirectory();
+	}
 
-    if (file_exists($theme_base_path)) {
-      require_once $theme_base_path;
-    }
+	private function loadIncludes(): void {
+		// Load theme system first
+		$theme_base_path    = OG_SVG_PLUGIN_PATH . 'themes/base-theme.php';
+		$theme_manager_path = OG_SVG_PLUGIN_PATH . 'themes/theme-manager.php';
 
-    if (file_exists($theme_manager_path)) {
-      require_once $theme_manager_path;
-    }
+		if ( file_exists( $theme_base_path ) ) {
+			require_once $theme_base_path;
+		}
 
-    // Load main includes
-    $includes = [
-      'includes/svg-generator.php' => 'OG_SVG_Generator',
-      'includes/admin-settings.php' => 'OG_SVG_Admin_Settings',
-      'includes/meta-handler.php' => 'OG_SVG_Meta_Handler'
-    ];
+		if ( file_exists( $theme_manager_path ) ) {
+			require_once $theme_manager_path;
+		}
 
-    foreach ($includes as $file => $class) {
-      $path = OG_SVG_PLUGIN_PATH . $file;
+		// Load main includes
+		$includes = [
+			'includes/svg-generator.php'  => 'OG_SVG_Generator',
+			'includes/admin-settings.php' => 'OG_SVG_Admin_Settings',
+			'includes/meta-handler.php'   => 'OG_SVG_Meta_Handler',
+		];
 
-      if (!file_exists($path)) {
-        throw new Exception("Required file not found: {$file}");
-      }
+		foreach ( $includes as $file => $class ) {
+			$path = OG_SVG_PLUGIN_PATH . $file;
 
-      if (!class_exists($class)) {
-        require_once $path;
-      }
-    }
+			if ( ! file_exists( $path ) ) {
+				throw new Exception( "Required file not found: {$file}" );
+			}
 
-    // Load utilities (no class check needed)
-    $utilities_path = OG_SVG_PLUGIN_PATH . 'includes/utilities.php';
-    if (file_exists($utilities_path)) {
-      require_once $utilities_path;
-    }
-  }
+			if ( ! class_exists( $class ) ) {
+				require_once $path;
+			}
+		}
 
-  private function initializeComponents(): void
-  {
-    if (class_exists('OG_SVG_Generator')) {
-      $this->components['generator'] = new OG_SVG_Generator();
-    } else {
-      throw new Exception('SVG Generator class not found');
-    }
+		// Load utilities (no class check needed)
+		$utilities_path = OG_SVG_PLUGIN_PATH . 'includes/utilities.php';
+		if ( file_exists( $utilities_path ) ) {
+			require_once $utilities_path;
+		}
+	}
 
-    if (is_admin() && class_exists('OG_SVG_Admin_Settings')) {
-      $this->components['admin'] = new OG_SVG_Admin_Settings();
-    }
+	private function initializeComponents(): void {
+		if ( class_exists( 'OG_SVG_Generator' ) ) {
+			$this->components['generator'] = new OG_SVG_Generator();
+		} else {
+			throw new Exception( 'SVG Generator class not found' );
+		}
 
-    if (class_exists('OG_SVG_Meta_Handler')) {
-      $this->components['meta'] = new OG_SVG_Meta_Handler();
-    }
+		if ( is_admin() && class_exists( 'OG_SVG_Admin_Settings' ) ) {
+			$this->components['admin'] = new OG_SVG_Admin_Settings();
+		}
 
-    // Log successful initialization
-    if (defined('WP_DEBUG') && WP_DEBUG) {
-      error_log('OpenGraph Image Generator: All components initialized successfully');
-    }
-  }
+		if ( class_exists( 'OG_SVG_Meta_Handler' ) ) {
+			$this->components['meta'] = new OG_SVG_Meta_Handler();
+		}
 
-  private function ensureThemesDirectory(): void
-  {
-    $themes_dir = OG_SVG_PLUGIN_PATH . 'themes/';
-    if (!file_exists($themes_dir)) {
-      wp_mkdir_p($themes_dir);
-    }
-  }
+		// Log successful initialization
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			error_log( 'OpenGraph Image Generator: All components initialized successfully' );
+		}
+	}
 
-  public function addRewriteRules(): void
-  {
-    add_rewrite_rule('^og-svg/home/?$', 'index.php?og_svg_home=1', 'top');
-    add_rewrite_rule('^og-svg/([0-9]+)/?$', 'index.php?og_svg_id=$matches[1]', 'top');
+	private function ensureThemesDirectory(): void {
+		$themes_dir = OG_SVG_PLUGIN_PATH . 'themes/';
+		if ( ! file_exists( $themes_dir ) ) {
+			wp_mkdir_p( $themes_dir );
+		}
+	}
 
-    // Force flush if rules don't exist
-    $rules = get_option('rewrite_rules');
-    if (empty($rules) || !isset($rules['^og-svg/home/?$'])) {
-      flush_rewrite_rules(false);
-    }
-  }
+	public function addRewriteRules(): void {
+		add_rewrite_rule( '^og-svg/home/?$', 'index.php?og_svg_home=1', 'top' );
+		add_rewrite_rule( '^og-svg/([0-9]+)/?$', 'index.php?og_svg_id=$matches[1]', 'top' );
 
-  /**
-   * @param array<string> $vars
-   * @return array<string>
-   */
-  public function addQueryVars(array $vars): array
-  {
-    $vars[] = 'og_svg_id';
-    $vars[] = 'og_svg_home';
-    return $vars;
-  }
+		// Force flush if rules don't exist
+		$rules = get_option( 'rewrite_rules' );
+		if ( empty( $rules ) || ! isset( $rules['^og-svg/home/?$'] ) ) {
+			flush_rewrite_rules( false );
+		}
+	}
 
-  public function handleSVGRequest(): void
-  {
-    $post_id = get_query_var('og_svg_id');
-    $is_home = get_query_var('og_svg_home');
+	/**
+	 * @param array<string> $vars
+	 * @return array<string>
+	 */
+	public function addQueryVars( array $vars ): array {
+		$vars[] = 'og_svg_id';
+		$vars[] = 'og_svg_home';
+		return $vars;
+	}
 
-    if ($post_id || $is_home) {
-      // Debug logging
-      if (defined('WP_DEBUG') && WP_DEBUG) {
-        error_log('OG SVG: Handling request - post_id: ' . ($post_id ?: 'none') . ', is_home: ' . ($is_home ?: 'no'));
-      }
+	public function handleSVGRequest(): void {
+		$post_id = get_query_var( 'og_svg_id' );
+		$is_home = get_query_var( 'og_svg_home' );
 
-      if (!isset($this->components['generator'])) {
-        status_header(500);
-        exit('SVG Generator not available');
-      }
+		if ( $post_id || $is_home ) {
+			// Debug logging
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				error_log( 'OG SVG: Handling request - post_id: ' . ( $post_id ?: 'none' ) . ', is_home: ' . ( $is_home ?: 'no' ) );
+			}
 
-      try {
-        /** @var OG_SVG_Generator $generator */
-        $generator = $this->components['generator'];
+			if ( ! isset( $this->components['generator'] ) ) {
+				status_header( 500 );
+				exit( 'SVG Generator not available' );
+			}
 
-        if ($is_home) {
-          $generator->serveSVG();
-        } elseif ($post_id) {
-          $post = get_post((int) $post_id);
-          if (!$post instanceof WP_Post || $post->post_status !== 'publish') {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-              error_log('OG SVG: Post not found or not published: ' . $post_id);
-            }
-            status_header(404);
-            exit('Post not found');
-          }
-          $generator->serveSVG((int) $post_id);
-        }
+			try {
+				/** @var OG_SVG_Generator $generator */
+				$generator = $this->components['generator'];
 
-        exit;
-      } catch (Exception $e) {
-        error_log('OG SVG: Request handling failed - ' . $e->getMessage());
-        status_header(500);
-        exit('SVG generation failed');
-      }
-    }
-  }
+				if ( $is_home ) {
+					$generator->serveSVG();
+				} elseif ( $post_id ) {
+					$post = get_post( (int) $post_id );
+					if ( ! $post instanceof WP_Post || $post->post_status !== 'publish' ) {
+						if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+								error_log( 'OG SVG: Post not found or not published: ' . $post_id );
+						}
+						status_header( 404 );
+						exit( 'Post not found' );
+					}
+					$generator->serveSVG( (int) $post_id );
+				}
 
-  public function scheduledCleanup(): void
-  {
-    if (isset($this->components['generator'])) {
-      try {
-        $this->components['generator']->cleanupOrphanedFiles();
-      } catch (Exception $e) {
-        error_log('OG SVG scheduled cleanup failed: ' . $e->getMessage());
-      }
-    }
-  }
+				exit;
+			} catch ( Exception $e ) {
+				error_log( 'OG SVG: Request handling failed - ' . $e->getMessage() );
+				status_header( 500 );
+				exit( 'SVG generation failed' );
+			}
+		}
+	}
 
-  public function activate(): void
-  {
-    // Set default options
-    $default_options = array(
-      'avatar_url' => '',
-      'color_scheme' => 'gabriel',
-      'show_tagline' => true,
-      'enabled_post_types' => array('post', 'page'),
-      'fallback_title' => 'Welcome',
-      'version' => OG_SVG_VERSION
-    );
+	public function scheduledCleanup(): void {
+		if ( isset( $this->components['generator'] ) ) {
+			try {
+				$this->components['generator']->cleanupOrphanedFiles();
+			} catch ( Exception $e ) {
+				error_log( 'OG SVG scheduled cleanup failed: ' . $e->getMessage() );
+			}
+		}
+	}
 
-    if (!get_option('og_svg_settings')) {
-      add_option('og_svg_settings', $default_options);
-    }
+	public function activate(): void {
+		// Set default options
+		$default_options = array(
+			'avatar_url'         => '',
+			'color_scheme'       => 'gabriel',
+			'show_tagline'       => true,
+			'enabled_post_types' => array( 'post', 'page' ),
+			'fallback_title'     => 'Welcome',
+			'version'            => OG_SVG_VERSION,
+		);
 
-    // Create upload directory
-    $upload_dir = wp_upload_dir();
-    $svg_dir = $upload_dir['basedir'] . '/og-svg/';
-    if (!file_exists($svg_dir)) {
-      wp_mkdir_p($svg_dir);
-    }
+		if ( ! get_option( 'og_svg_settings' ) ) {
+			add_option( 'og_svg_settings', $default_options );
+		}
 
-    // Create themes directory
-    $themes_dir = OG_SVG_PLUGIN_PATH . 'themes/';
-    if (!file_exists($themes_dir)) {
-      wp_mkdir_p($themes_dir);
-    }
+		// Create upload directory
+		$upload_dir = wp_upload_dir();
+		$svg_dir    = $upload_dir['basedir'] . '/og-svg/';
+		if ( ! file_exists( $svg_dir ) ) {
+			wp_mkdir_p( $svg_dir );
+		}
 
-    // Flush rewrite rules
-    flush_rewrite_rules();
-  }
+		// Create themes directory
+		$themes_dir = OG_SVG_PLUGIN_PATH . 'themes/';
+		if ( ! file_exists( $themes_dir ) ) {
+			wp_mkdir_p( $themes_dir );
+		}
 
-  public function deactivate(): void
-  {
-    wp_clear_scheduled_hook('og_svg_cleanup_cron');
-    flush_rewrite_rules();
-  }
+		// Flush rewrite rules
+		flush_rewrite_rules();
+	}
 
-  public static function uninstall(): void
-  {
-    // Keep everything when the site owner chose to keep the data.
-    if ('yes' === get_option('og_svg_keep_data')) {
-      return;
-    }
+	public function deactivate(): void {
+		wp_clear_scheduled_hook( 'og_svg_cleanup_cron' );
+		flush_rewrite_rules();
+	}
 
-    // Remove options
-    delete_option('og_svg_settings');
-    delete_option('og_svg_keep_data');
+	public static function uninstall(): void {
+		// Keep everything when the site owner chose to keep the data.
+		if ( 'yes' === get_option( 'og_svg_keep_data' ) ) {
+			return;
+		}
 
-    // Remove files
-    $upload_dir = wp_upload_dir();
-    $svg_dir = $upload_dir['basedir'] . '/og-svg/';
+		// Remove options
+		delete_option( 'og_svg_settings' );
+		delete_option( 'og_svg_keep_data' );
 
-    if (is_dir($svg_dir)) {
-      $files = glob($svg_dir . '*');
-      if ($files !== false) {
-        foreach ($files as $file) {
-          if (is_file($file)) {
-            unlink($file);
-          }
-        }
-      }
-      rmdir($svg_dir);
-    }
+		// Remove files
+		$upload_dir = wp_upload_dir();
+		$svg_dir    = $upload_dir['basedir'] . '/og-svg/';
 
-    // Remove attachments
-    $attachments = get_posts([
-      'post_type' => 'attachment',
-      'meta_query' => [
-        [
-          'key' => '_og_svg_generated',
-          'value' => '1',
-          'compare' => '='
-        ]
-      ],
-      'posts_per_page' => -1,
-      'fields' => 'ids'
-    ]);
+		if ( is_dir( $svg_dir ) ) {
+			$files = glob( $svg_dir . '*' );
+			if ( $files !== false ) {
+				foreach ( $files as $file ) {
+					if ( is_file( $file ) ) {
+						unlink( $file );
+					}
+				}
+			}
+			rmdir( $svg_dir );
+		}
 
-    foreach ($attachments as $attachment_id) {
-      wp_delete_attachment($attachment_id, true);
-    }
-  }
+		// Remove attachments
+		$attachments = get_posts(
+			[
+				'post_type'      => 'attachment',
+				'meta_query'     => [
+					[
+						'key'     => '_og_svg_generated',
+						'value'   => '1',
+						'compare' => '=',
+					],
+				],
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			]
+		);
 
-  /**
-   * @param array<string> $links
-   * @return array<string>
-   */
-  public function addSettingsLink(array $links): array
-  {
-    $settings_link = '<a href="' . admin_url('options-general.php?page=og-svg-settings') . '">' . __('Settings', 'og-svg-generator') . '</a>';
-    array_unshift($links, $settings_link);
-    return $links;
-  }
+		foreach ( $attachments as $attachment_id ) {
+			wp_delete_attachment( $attachment_id, true );
+		}
+	}
 
-  public function getComponent(string $name): ?object
-  {
-    return $this->components[$name] ?? null;
-  }
+	/**
+	 * @param array<string> $links
+	 * @return array<string>
+	 */
+	public function addSettingsLink( array $links ): array {
+		$settings_link = '<a href="' . admin_url( 'options-general.php?page=og-svg-settings' ) . '">' . __( 'Settings', 'og-svg-generator' ) . '</a>';
+		array_unshift( $links, $settings_link );
+		return $links;
+	}
 
-  public function isConfigured(): bool
-  {
-    $settings = get_option('og_svg_settings', []);
-    return !empty($settings['enabled_post_types']);
-  }
+	public function getComponent( string $name ): ?object {
+		return $this->components[ $name ] ?? null;
+	}
 
-  /**
-   * Get available themes (for external use)
-   *
-   * @return array<string, array<string, mixed>>
-   */
-  public function getAvailableThemes(): array
-  {
-    if (isset($this->components['generator'])) {
-      return $this->components['generator']->getAvailableThemes();
-    }
-    return [];
-  }
+	public function isConfigured(): bool {
+		$settings = get_option( 'og_svg_settings', [] );
+		return ! empty( $settings['enabled_post_types'] );
+	}
+
+	/**
+	 * Get available themes (for external use)
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function getAvailableThemes(): array {
+		if ( isset( $this->components['generator'] ) ) {
+			return $this->components['generator']->getAvailableThemes();
+		}
+		return [];
+	}
 }
 
 // Initialize the plugin
@@ -408,55 +401,51 @@ OpenGraphSVGGenerator::getInstance();
 /**
  * Helper functions for developers
  */
-function og_svg_get_url(?int $post_id = null): string
-{
-  $instance = OpenGraphSVGGenerator::getInstance();
-  $generator = $instance->getComponent('generator');
+function og_svg_get_url( ?int $post_id = null ): string {
+	$instance  = OpenGraphSVGGenerator::getInstance();
+	$generator = $instance->getComponent( 'generator' );
 
-  if ($generator instanceof OG_SVG_Generator) {
-    return $generator->getSVGUrl($post_id);
-  }
+	if ( $generator instanceof OG_SVG_Generator ) {
+		return $generator->getSVGUrl( $post_id );
+	}
 
-  return '';
+	return '';
 }
 
-function og_svg_generate(?int $post_id = null): string|false
-{
-  $instance = OpenGraphSVGGenerator::getInstance();
-  $generator = $instance->getComponent('generator');
+function og_svg_generate( ?int $post_id = null ): string|false {
+	$instance  = OpenGraphSVGGenerator::getInstance();
+	$generator = $instance->getComponent( 'generator' );
 
-  if ($generator instanceof OG_SVG_Generator) {
-    try {
-      return $generator->generateSVG($post_id);
-    } catch (Exception $e) {
-      error_log('OpenGraph SVG generation failed: ' . $e->getMessage());
-      return false;
-    }
-  }
+	if ( $generator instanceof OG_SVG_Generator ) {
+		try {
+			return $generator->generateSVG( $post_id );
+		} catch ( Exception $e ) {
+			error_log( 'OpenGraph SVG generation failed: ' . $e->getMessage() );
+			return false;
+		}
+	}
 
-  return false;
+	return false;
 }
 
-function og_svg_is_enabled_for_post_type(string $post_type): bool
-{
-  $settings = get_option('og_svg_settings', []);
-  $enabled_types = $settings['enabled_post_types'] ?? [];
+function og_svg_is_enabled_for_post_type( string $post_type ): bool {
+	$settings      = get_option( 'og_svg_settings', [] );
+	$enabled_types = $settings['enabled_post_types'] ?? [];
 
-  return in_array($post_type, $enabled_types, true);
+	return in_array( $post_type, $enabled_types, true );
 }
 
 /**
  * @return mixed
  */
-function og_svg_get_setting(?string $key = null): mixed
-{
-  $settings = get_option('og_svg_settings', []);
+function og_svg_get_setting( ?string $key = null ): mixed {
+	$settings = get_option( 'og_svg_settings', [] );
 
-  if ($key === null) {
-    return $settings;
-  }
+	if ( $key === null ) {
+		return $settings;
+	}
 
-  return $settings[$key] ?? null;
+	return $settings[ $key ] ?? null;
 }
 
 /**
@@ -464,8 +453,7 @@ function og_svg_get_setting(?string $key = null): mixed
  *
  * @return array<string, array<string, mixed>>
  */
-function og_svg_get_themes(): array
-{
-  $instance = OpenGraphSVGGenerator::getInstance();
-  return $instance->getAvailableThemes();
+function og_svg_get_themes(): array {
+	$instance = OpenGraphSVGGenerator::getInstance();
+	return $instance->getAvailableThemes();
 }
