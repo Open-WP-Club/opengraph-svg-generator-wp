@@ -80,8 +80,8 @@ if ( ! class_exists( 'OG_SVG_Generator' ) ) {
 					$this->saveSVGToMedia( $svg_content, $post_id );
 				}
 
-				// Output the SVG
-				echo $svg_content;
+				// Output the SVG. Themes escape every text value with escapeXML().
+				echo $svg_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG document, text escaped by the theme.
 
 				// Debug logging
 				if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
@@ -392,7 +392,7 @@ if ( ! class_exists( 'OG_SVG_Generator' ) ) {
 
 			$fallback .= '</svg>';
 
-			echo $fallback;
+			echo $fallback; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG document, text escaped with htmlspecialchars() above.
 		}
 
 		/**

@@ -45,7 +45,7 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 		 * Terminates with wp_die() on failure.
 		 */
 		private function verifyAjaxRequest( string $action = 'og_svg_admin_nonce' ): void {
-			$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( $_POST['nonce'] ) : '';
+			$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, $action ) ) {
 				wp_die( 'Security check failed' );
 			}
@@ -56,9 +56,12 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 		}
 
 		public function suppressDefaultNotices(): void {
-			// Remove the default "Settings saved." message on our settings page
-			$page             = isset( $_GET['page'] ) ? sanitize_text_field( $_GET['page'] ) : '';
+			// Remove the default "Settings saved." message on our settings page.
+			// Read-only: these query args only decide which notice to show.
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended
+			$page             = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 			$settings_updated = isset( $_GET['settings-updated'] );
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 			if ( $page === 'og-svg-settings' && $settings_updated ) {
 				// Mark that settings were updated so we can show our custom message
@@ -267,9 +270,8 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 
 			echo '<div class="og-svg-themes">';
 			foreach ( $themes as $theme_id => $theme_info ) {
-				$checked = checked( $value, $theme_id, false );
 				echo '<label class="og-svg-theme-option">';
-				echo '<input type="radio" name="og_svg_settings[color_scheme]" value="' . esc_attr( $theme_id ) . '" ' . $checked . ' />';
+				echo '<input type="radio" name="og_svg_settings[color_scheme]" value="' . esc_attr( $theme_id ) . '" ' . checked( $value, $theme_id, false ) . ' />';
 				echo '<div class="og-svg-theme-preview">';
 				if ( isset( $theme_info['preview_colors'] ) ) {
 					foreach ( $theme_info['preview_colors'] as $color ) {
@@ -359,9 +361,8 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 			echo '<div class="og-svg-field">';
 			echo '<div class="og-svg-checkbox-group">';
 			foreach ( $post_types as $post_type ) {
-				$checked = in_array( $post_type->name, $value ) ? 'checked="checked"' : '';
 				echo '<label class="og-svg-checkbox">';
-				echo '<input type="checkbox" name="og_svg_settings[enabled_post_types][]" value="' . esc_attr( $post_type->name ) . '" ' . $checked . ' />';
+				echo '<input type="checkbox" name="og_svg_settings[enabled_post_types][]" value="' . esc_attr( $post_type->name ) . '" ' . checked( in_array( $post_type->name, $value, true ), true, false ) . ' />';
 				echo '<span class="og-svg-checkbox-mark"></span>';
 				echo '<span>' . esc_html( $post_type->label ) . '</span>';
 				echo '</label>';
@@ -457,7 +458,8 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 				// Parse form data to get current settings
 				$preview_settings = [];
 
-				$settings_data = isset( $_POST['settings_data'] ) ? sanitize_text_field( $_POST['settings_data'] ) : '';
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verifyAjaxRequest() checked the nonce.
+				$settings_data = isset( $_POST['settings_data'] ) ? sanitize_text_field( wp_unslash( $_POST['settings_data'] ) ) : '';
 				if ( ! empty( $settings_data ) ) {
 					parse_str( $settings_data, $form_data );
 
@@ -679,10 +681,12 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 				// Get settings
 				$settings         = get_option( 'og_svg_settings', [] );
 				$enabled_types    = $settings['enabled_post_types'] ?? [ 'post', 'page' ];
-				$force_raw        = isset( $_POST['force'] ) ? sanitize_text_field( $_POST['force'] ) : '0';
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- verifyAjaxRequest() checked the nonce.
+				$force_raw        = isset( $_POST['force'] ) ? sanitize_text_field( wp_unslash( $_POST['force'] ) ) : '0';
 				$force_regenerate = $force_raw === '1';
 				$batch_size       = 3; // Smaller batch size to prevent timeouts
-				$offset           = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0;
+				$offset           = isset( $_POST['offset'] ) ? absint( $_POST['offset'] ) : 0;
+				// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 				// Validate settings
 				if ( empty( $enabled_types ) ) {
@@ -843,8 +847,7 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 			echo '<option value="">Default (' . esc_html( $global_theme_name ) . ')</option>';
 
 			foreach ( $themes as $theme_id => $theme_info ) {
-				$selected = selected( $current_theme, $theme_id, false );
-				echo '<option value="' . esc_attr( $theme_id ) . '" ' . $selected . '>' . esc_html( $theme_info['name'] ) . '</option>';
+				echo '<option value="' . esc_attr( $theme_id ) . '" ' . selected( $current_theme, $theme_id, false ) . '>' . esc_html( $theme_info['name'] ) . '</option>';
 			}
 
 			echo '</select>';
@@ -852,7 +855,7 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 		}
 
 		public function saveThemeMetaBox( int $post_id ): void {
-			$nonce = isset( $_POST['og_svg_theme_nonce'] ) ? sanitize_text_field( $_POST['og_svg_theme_nonce'] ) : '';
+			$nonce = isset( $_POST['og_svg_theme_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['og_svg_theme_nonce'] ) ) : '';
 			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'og_svg_theme_meta' ) ) {
 				return;
 			}
@@ -865,7 +868,7 @@ if ( ! class_exists( 'OG_SVG_Admin_Settings' ) ) {
 				return;
 			}
 
-			$theme = isset( $_POST['og_svg_theme'] ) ? sanitize_text_field( $_POST['og_svg_theme'] ) : '';
+			$theme = isset( $_POST['og_svg_theme'] ) ? sanitize_text_field( wp_unslash( $_POST['og_svg_theme'] ) ) : '';
 
 			if ( empty( $theme ) ) {
 				delete_post_meta( $post_id, '_og_svg_theme' );
