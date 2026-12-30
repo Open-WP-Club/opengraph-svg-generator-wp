@@ -1,0 +1,73 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 4
+			path: includes/admin-settings.php
+
+		-
+			message: '#^Parameter \#1 \$author_id of function get_author_posts_url expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/meta-handler.php
+
+		-
+			message: '#^Parameter \#2 \$user_id of function get_the_author_meta expects int\|false, ''''\|decimal\-int\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/meta-handler.php
+
+		-
+			message: '#^Call to method getAvailableThemes\(\) on an unknown class OG_SVG_Theme_Manager\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Call to method getTheme\(\) on an unknown class OG_SVG_Theme_Manager\.$#'
+			identifier: class.notFound
+			count: 2
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Instantiated class OG_SVG_Theme_Manager not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Method OG_SVG_Generator\:\:getImageAsBase64\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Property OG_SVG_Generator\:\:\$theme_manager has unknown class OG_SVG_Theme_Manager as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Variable \$orphaned_post_ids in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: includes/svg-generator.php
+
+		-
+			message: '#^Call to method finish\(\) on an unknown class cli\\progress\\Bar\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/utilities.php
+
+		-
+			message: '#^Call to method tick\(\) on an unknown class cli\\progress\\Bar\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/utilities.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 6
+			path: includes/utilities.php
